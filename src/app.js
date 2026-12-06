@@ -86,7 +86,7 @@ function iframeFor(video) {
   frame.id = 'youtube-player';
   frame.title = `${video.title} — ${video.creator}`;
   const url = new URL(`https://www.youtube-nocookie.com/embed/${video.id}`);
-  url.search = new URLSearchParams({ autoplay: '1', mute: '1', playsinline: '1', hl: 'en', enablejsapi: '1', rel: '0', origin: location.origin });
+  url.search = new URLSearchParams({ autoplay: '1', playsinline: '1', hl: 'en', enablejsapi: '1', rel: '0', origin: location.origin });
   frame.src = url.toString();
   frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
   frame.allowFullscreen = true;
@@ -134,7 +134,6 @@ function attachPlayer() {
       onReady(event) {
         if (version !== state.loadVersion) return;
         state.ready = true;
-        event.target.mute();
         if (validatePlayerVideo()) event.target.playVideo();
       },
       onStateChange(event) {

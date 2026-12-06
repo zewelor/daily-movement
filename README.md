@@ -66,7 +66,7 @@ After setup, application changes pushed to `main` publish automatically. The wor
 
 GitHub documents the required Pages setting in [Configuring a publishing source](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
-Playback starts muted when the browser permits autoplay. Sound uses YouTube's player controls. Browsers may require a click to start playback, and ads or buffering can add time.
+Playback tries to start with sound. If the browser blocks autoplay, press Play in the YouTube player. Use the player's controls to adjust sound and captions. Ads or buffering can add time.
 
 Daily Movement can be installed as a desktop web app using the browser's install option. The app opens in its own window; playing videos still requires an internet connection. Browser support and the location of the install option vary.
 

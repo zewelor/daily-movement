@@ -78,6 +78,9 @@ try {
   await browser('open', `${site}morning/`);
   await ready('morning');
   await checkHeader();
+  assert.deepEqual(await evaluate(`(()=>{const player=testPlayers.at(-1);return {autoplay:player.autoplay,muted:player.muted};})()`), {
+    autoplay: true, muted: false,
+  });
   await browser('snapshot', '-i');
   assert.deepEqual(await evaluate(`(()=>{const link=document.querySelector('a[aria-label="Open Second on YouTube (opens in a new tab)"]');return {href:link?.href,target:link?.target,filter:link?.previousElementSibling?.dataset.creator,links:document.querySelectorAll('#creator-filters a').length};})()`), {
     href: 'https://www.youtube.com/@second/videos', target: '_blank', filter: '@second', links: 2,
