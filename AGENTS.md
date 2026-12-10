@@ -21,3 +21,9 @@ Make it easy to start a short movement session every day from a familiar cue, su
 ## Android TV
 
 - For Android changes, use [Build and install](docs/android-tv.md#build-and-install) and follow the relevant [device checks](docs/android-tv.md#verify-on-the-tv). Launcher artwork and D-pad behavior need verification on the target TV.
+
+### Android releases
+
+- Start a release only on explicit request. APK releases are for changes to the installed app. Catalog updates reach the TV through Pages.
+- Increase `versionCode` and set `versionName` in [the Android build config](android/app/build.gradle.kts). Keep the app ID and release certificate. Immediately before dispatching, verify that the intended commit is the tip of `main` on GitHub and that Android CI passed for that SHA.
+- Run [`just release`](justfile) and verify that the expected tag has a signed `daily-movement.apk`. Follow [Publish a new APK](docs/android-tv.md#publish-a-new-apk) for verification and recovery.

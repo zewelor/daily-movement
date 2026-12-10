@@ -36,9 +36,13 @@ To sign a local Gradle release build with the same key, use the SDK image's `apk
 
 ## Publish a new APK
 
-Increase `versionCode` and update `versionName` in [the Android build config](../android/app/build.gradle.kts). Keep app ID `app.dailymovement` and the same release certificate across builds. Once the version is on `main`, run **Actions → Android TV → Run workflow** on `main` and enable **Publish a signed Android TV APK to GitHub Releases**. After Android checks and signing pass, the workflow creates the `v<versionName>` tag and attaches the signed APK to the release. Catalog changes reach TVs through Pages on the next launch.
+Increase `versionCode` and update `versionName` in [the Android build config](../android/app/build.gradle.kts). Keep app ID `app.dailymovement` and the same release certificate across builds. Push the version to `main`. Immediately before dispatching, confirm that the tip of `main` on GitHub is the intended commit and that Android CI passed for that SHA. GitHub selects the tip of `main` at dispatch time.
 
-If the tag was created but publication failed, check that the tag points to the failed run's commit. Use that run's `daily-movement-release` artifact to finish the release for the existing tag. Keep published tags and APKs intact.
+With `just` and GitHub CLI 2.87.0 or later authenticated with write access to this repository, run `just release` from the repository root. It dispatches the Android TV workflow on `main` with APK publication enabled, prints the run link, and waits for the result. In the GitHub UI, the equivalent is **Actions → Android TV → Run workflow** on `main` with **Publish a signed Android TV APK to GitHub Releases** enabled.
+
+Verify that the `v<versionName>` release points to the intended commit and contains `daily-movement.apk`. Before installing it over an existing copy, compare the signer using `apksigner verify --print-certs`.
+
+If monitoring is interrupted, reopen the run link to check its outcome. If the command reports a dispatch without a link, find the run in GitHub Actions before retrying. If the tag was created but publication failed, check that it points to the failed run's commit. Use that run's `daily-movement-release` artifact to finish the release for the existing tag. Keep published tags and APKs intact.
 
 ## Verify on the TV
 
