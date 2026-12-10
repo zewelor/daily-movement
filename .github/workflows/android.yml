@@ -55,9 +55,10 @@ jobs:
 
       - name: Check and build Android
         run: |
+          # Gradle runs the AAPT2 executable from this cache.
           docker run --rm --user "$(id -u):$(id -g)" \
             --env GRADLE_USER_HOME=/gradle-cache --env ANDROID_USER_HOME=/gradle-cache/android \
-            --tmpfs /gradle-cache:mode=1777 \
+            --tmpfs /gradle-cache:exec,mode=1777 \
             --volume "$PWD:/workspace" --workdir /workspace/android \
             "$(cat android/sdk-image.txt)" ./gradlew --no-daemon :app:check :app:assembleDebug :app:assembleRelease
 
