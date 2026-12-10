@@ -1,0 +1,7 @@
+<resources>
+    <color name="tv_background">#22211F</color>
+    <color name="tv_surface">#3B3935</color>
+    <color name="tv_text">#F7F6F0</color>
+    <color name="tv_muted">#C6C2BA</color>
+    <color name="tv_selected">#B4C0AB</color>
+</resources>

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { buildCatalog, selectRandomVideo } from '../src/catalog.js';
 
@@ -36,25 +37,11 @@ test('rejects non-YouTube links and unavailable or invalid metadata', () => {
   }
 });
 
-test('gives equally likely channels regardless of their number of videos', () => {
-  const one = { id: 'aaaaaaaaaaa', creatorKey: '@first', durationSeconds: 300 };
-  const many = Array.from({ length: 9 }, (_, i) => ({ id: `bbbbbbbbbb${i}`, creatorKey: '@second', durationSeconds: 300 }));
-  const original = Math.random;
-  try {
-    for (const [draws, expected] of [[[0.49, 0.9], one], [[0.5, 0.99], many[8]]]) {
-      Math.random = () => draws.shift();
-      assert.equal(selectRandomVideo([one, ...many]), expected);
-    }
-    const third = { id: 'ccccccccccc', creatorKey: '@third', durationSeconds: 300 };
-    for (const [draws, expected] of [[[0.34, 0], many[0]], [[0.67, 0], third]]) {
-      Math.random = () => draws.shift();
-      assert.equal(selectRandomVideo([one, ...many, third]), expected);
-    }
-    Math.random = () => 0;
-    assert.equal(selectRandomVideo([one]), one);
-    assert.equal(selectRandomVideo([one]), one);
-    assert.equal(selectRandomVideo([]), null);
-  } finally {
-    Math.random = original;
+test('shares the channel and video selection contract with Android', async () => {
+  const { catalog, draws } = JSON.parse(await readFile(new URL('./fixtures/catalog-selection.json', import.meta.url), 'utf8'));
+  for (const { mode, exclude, random, expected } of draws) {
+    const candidates = catalog.videos.filter(video => video.modes.includes(mode) && video.id !== exclude);
+    assert.equal(selectRandomVideo(candidates, () => random.shift()).id, expected);
   }
+  assert.equal(selectRandomVideo([]), null);
 });

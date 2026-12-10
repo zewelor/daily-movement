@@ -1,0 +1,29 @@
+{
+  "catalog": {
+    "channels": [
+      { "key": "@first", "name": "First", "url": "https://www.youtube.com/@first/videos" },
+      { "key": "@second", "name": "Second", "url": "https://www.youtube.com/@second/videos" },
+      { "key": "@third", "name": "Third", "url": "https://www.youtube.com/@third/videos" }
+    ],
+    "videos": [
+      { "id": "aaaaaaaaaaa", "title": "Morning stretch", "creator": "First", "creatorKey": "@first", "durationSeconds": 300, "modes": ["morning"] },
+      { "id": "bbbbbbbbbb1", "title": "Shoulder mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 320, "modes": ["morning", "day"] },
+      { "id": "bbbbbbbbbb2", "title": "Hip mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 330, "modes": ["morning"] },
+      { "id": "bbbbbbbbbb3", "title": "Full body mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 650, "modes": ["morning"] },
+      { "id": "ccccccccccc", "title": "Work break", "creator": "Third", "creatorKey": "@third", "durationSeconds": 240, "modes": ["morning", "day"] }
+    ]
+  },
+  "draws": [
+    { "mode": "morning", "random": [0.33, 0.99], "expected": "aaaaaaaaaaa" },
+    { "mode": "morning", "random": [0.34, 0.0], "expected": "bbbbbbbbbb1" },
+    { "mode": "morning", "random": [0.5, 0.34], "expected": "bbbbbbbbbb2" },
+    { "mode": "morning", "random": [0.5, 0.99], "expected": "bbbbbbbbbb3" },
+    { "mode": "morning", "random": [0.67, 0.99], "expected": "ccccccccccc" },
+    { "mode": "day", "random": [0.49, 0.99], "expected": "bbbbbbbbbb1" },
+    { "mode": "day", "random": [0.5, 0.99], "expected": "ccccccccccc" },
+    { "mode": "day", "exclude": "bbbbbbbbbb1", "random": [0.0, 0.0], "expected": "ccccccccccc" },
+    { "mode": "morning", "exclude": "bbbbbbbbbb1", "random": [0.34, 0.0], "expected": "bbbbbbbbbb2" },
+    { "mode": "morning", "exclude": "aaaaaaaaaaa", "random": [0.49, 0.99], "expected": "bbbbbbbbbb3" },
+    { "mode": "morning", "exclude": "aaaaaaaaaaa", "random": [0.5, 0.99], "expected": "ccccccccccc" }
+  ]
+}

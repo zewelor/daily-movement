@@ -1,0 +1,170 @@
+name: Android TV
+
+on:
+  push:
+    branches: [main]
+    paths: &android_paths
+      - '.github/workflows/android.yml'
+      - '.gitattributes'
+      - 'android/**'
+      - 'package.json'
+      - 'scripts/build.mjs'
+      - 'src/catalog.js'
+      - 'test/fixtures/**'
+      - 'videos.json'
+      - 'video-metadata.json'
+  pull_request:
+    branches: [main]
+    paths: *android_paths
+  workflow_dispatch:
+    inputs:
+      publish_android:
+        description: Publish a signed Android TV APK to GitHub Releases
+        type: boolean
+        default: false
+
+permissions: {}
+
+# Preserve queued manual release requests when another build starts.
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.ref }}
+  queue: max
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      release_tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: gradle/actions/wrapper-validation@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 'lts/*'
+          package-manager-cache: false
+
+      - name: Generate the Android catalog snapshot
+        run: npm run build -- --catalog-only
+
+      - name: Check and build Android
+        run: |
+          docker run --rm --user "$(id -u):$(id -g)" \
+            --env GRADLE_USER_HOME=/gradle-cache --env ANDROID_USER_HOME=/gradle-cache/android \
+            --tmpfs /gradle-cache:mode=1777 \
+            --volume "$PWD:/workspace" --workdir /workspace/android \
+            "$(cat android/sdk-image.txt)" ./gradlew --no-daemon :app:check :app:assembleDebug :app:assembleRelease
+
+      - name: Read the APK version
+        id: version
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_android
+        shell: bash
+        run: |
+          version=$(jq -er '.elements[0].versionName | select(test("^[0-9]+(\\.[0-9]+)+$"))' \
+            android/app/build/outputs/apk/release/output-metadata.json)
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload test APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: daily-movement-test
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload unsigned APK for signing
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_android
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: daily-movement-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  android-sign:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_android
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment: android-release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: daily-movement-unsigned
+          path: ${{ runner.temp }}/daily-movement-unsigned
+
+      - name: Pull the pinned signing image
+        run: docker pull "$(cat android/sdk-image.txt)"
+
+      - name: Sign release APK
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          : "${RELEASE_KEYSTORE_BASE64:?Missing Daily Movement release keystore}"
+          : "${RELEASE_KEYSTORE_PASSWORD:?Missing Daily Movement release password}"
+          umask 077
+          signing_dir=$(mktemp -d "$RUNNER_TEMP/daily-movement-signing.XXXXXX")
+          trap 'rm -rf -- "$signing_dir"' EXIT
+          printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$signing_dir/release.p12"
+          printf '%s\n' "$RELEASE_KEYSTORE_PASSWORD" > "$signing_dir/password.txt"
+          unset RELEASE_KEYSTORE_BASE64 RELEASE_KEYSTORE_PASSWORD
+          mkdir -p android/app/build/signed
+          docker run --rm --pull never --network none --read-only --cap-drop ALL \
+            --security-opt no-new-privileges --tmpfs /tmp:rw,nosuid,nodev \
+            --user "$(id -u):$(id -g)" \
+            --volume "$RUNNER_TEMP/daily-movement-unsigned:/unsigned:ro" \
+            --volume "$PWD/android/app/build/signed:/signed" \
+            --volume "$signing_dir:/signing:ro" \
+            "$(cat android/sdk-image.txt)" sh -euc '
+              signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+              "$signer" sign --ks /signing/release.p12 --ks-key-alias release \
+                --ks-pass file:/signing/password.txt --out /signed/daily-movement.apk \
+                /unsigned/app-release-unsigned.apk
+              "$signer" verify /signed/daily-movement.apk
+            '
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: daily-movement-release
+          path: android/app/build/signed/daily-movement.apk
+          if-no-files-found: error
+
+  android-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_android
+    needs: [android, android-sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Download signed APK
+        uses: actions/download-artifact@9000827ccba6bdabf93d22962f4752f3646cd9 # v8
+        with:
+          name: daily-movement-release
+
+      - name: Publish Android TV release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.android.outputs.release_tag }}
+        run: |
+          test -n "$RELEASE_TAG"
+          test -s daily-movement.apk
+          gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$GITHUB_SHA" --silent
+          gh release create "$RELEASE_TAG" daily-movement.apk --verify-tag --generate-notes \
+            --title "Daily Movement $RELEASE_TAG" \
+            --notes 'Install daily-movement.apk on Android TV. Playback requires SmartTube.'

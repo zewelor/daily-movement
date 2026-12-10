@@ -1,0 +1,82 @@
+package app.dailymovement
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import org.json.JSONTokener
+import java.io.Serializable
+import java.time.LocalTime
+import kotlin.random.Random
+
+internal enum class Mode(val link: String) {
+    MORNING("morning"),
+    DAY("day");
+
+    companion object {
+        fun fromLink(link: String?) = entries.firstOrNull { it.link == link }
+        fun at(time: LocalTime) = if (time.hour < 11) MORNING else DAY
+    }
+}
+
+internal data class Video(
+    val id: String,
+    val title: String,
+    val creator: String,
+    val creatorKey: String,
+    val durationSeconds: Double,
+    val modes: Set<Mode>,
+) : Serializable
+
+internal data class Catalog(val videos: List<Video>) {
+    fun hasCandidate(mode: Mode, excludedId: String?) = videos.any { mode in it.modes && it.id != excludedId }
+
+    fun pick(mode: Mode, excludedId: String?, random: () -> Double = Random.Default::nextDouble): Video? {
+        val pools = videos.filter { mode in it.modes && it.id != excludedId }.groupBy { it.creatorKey }.values.toList()
+        if (pools.isEmpty()) return null
+        val pool = pools[(random() * pools.size).toInt()]
+        return pool[(random() * pool.size).toInt()]
+    }
+
+    companion object {
+        private val videoId = Regex("[A-Za-z0-9_-]{11}")
+
+        fun parse(source: String): Catalog {
+            try {
+                val tokens = JSONTokener(source)
+                val root = tokens.nextValue() as? JSONObject
+                require(root != null && tokens.nextClean() == '\u0000') { "Expected one catalog object" }
+                val channelKeys = root.getJSONArray("channels").objects().map { channel ->
+                    channel.text("name")
+                    channel.text("url")
+                    channel.text("key")
+                }
+                require(channelKeys.toSet().size == channelKeys.size) { "Duplicate channel keys" }
+                val videos = root.getJSONArray("videos").objects().map { row ->
+                    val id = row.text("id")
+                    val creatorKey = row.text("creatorKey")
+                    val duration = (row.get("durationSeconds") as? Number)?.toDouble()
+                    val modeList = row.getJSONArray("modes")
+                    val modes = List(modeList.length()) { index ->
+                        requireNotNull(Mode.fromLink(modeList.get(index) as? String)) { "Invalid mode for $id" }
+                    }.toSet()
+                    require(videoId.matches(id) && creatorKey in channelKeys) { "Invalid video or channel: $id" }
+                    require(duration != null && duration.isFinite() && duration > 0) { "Invalid duration for $id" }
+                    require(modes.isNotEmpty() && modes.size == modeList.length()) { "Invalid modes for $id" }
+                    Video(id, row.text("title"), row.text("creator"), creatorKey, duration, modes)
+                }
+                require(videos.isNotEmpty() && videos.map { it.id }.toSet().size == videos.size) {
+                    "The catalog must contain unique videos"
+                }
+                return Catalog(videos)
+            } catch (error: JSONException) {
+                throw IllegalArgumentException("Invalid video catalog", error)
+            }
+        }
+
+        private fun JSONArray.objects() = List(length(), ::getJSONObject)
+
+        private fun JSONObject.text(key: String) = requireNotNull((get(key) as? String)?.takeIf(String::isNotBlank)) {
+            "Invalid catalog field: $key"
+        }
+    }
+}

@@ -9,12 +9,21 @@ const source = join(root, 'src');
 const output = join(root, 'dist');
 
 async function main() {
-  const [groups, metadata, template] = await Promise.all([
+  const catalogOnly = process.argv.includes('--catalog-only');
+  const [groups, metadata] = await Promise.all([
     readFile(join(root, 'videos.json'), 'utf8').then(JSON.parse),
     readFile(join(root, 'video-metadata.json'), 'utf8').then(JSON.parse),
-    readFile(join(source, 'index.html'), 'utf8'),
   ]);
   const catalog = buildCatalog(groups, metadata);
+  const catalogJson = JSON.stringify(catalog, null, 2) + '\n';
+  if (catalogOnly) {
+    await mkdir(output, { recursive: true });
+    await writeFile(join(output, 'catalog.json'), catalogJson);
+    console.log(`Built ${catalog.videos.length} videos into dist/catalog.json.`);
+    return;
+  }
+
+  const template = await readFile(join(source, 'index.html'), 'utf8');
   const views = {
     morning: { greeting: 'Good morning.', title: 'Morning movement' },
     day: { greeting: 'Time to move.', title: 'Daytime movement' },
@@ -24,7 +33,7 @@ async function main() {
   for (const file of ['app.js', 'catalog.js', 'styles.css', 'sun.svg', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png']) {
     await cp(join(source, file), join(output, file));
   }
-  await writeFile(join(output, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
+  await writeFile(join(output, 'catalog.json'), catalogJson);
   await writeFile(join(output, '.nojekyll'), '');
   for (const path of ['', 'morning', 'day']) {
     const mode = path || 'morning';

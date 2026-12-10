@@ -4,6 +4,8 @@ A static follow-along exercise picker with morning and daytime modes. Every visi
 
 [Morning routines](https://zewelor.github.io/daily-movement/morning/) · [Daytime routines](https://zewelor.github.io/daily-movement/day/)
 
+The [Android TV app](docs/android-tv.md) uses the same catalog and opens routines in SmartTube.
+
 ## Edit the catalog
 
 Edit **`videos.json`**. It is the only editorial list, grouped by YouTube channel:
@@ -54,7 +56,7 @@ For a GitHub Pages project site, the URLs are `https://OWNER.github.io/REPOSITOR
 
 ### Automatic GitHub Pages deployment
 
-The [GitHub Pages workflow](.github/workflows/pages.yml) validates cached metadata and JavaScript syntax, runs `npm test`, builds the site offline and runs browser E2E tests before publishing `dist/` after a successful push to `main`. Pull requests targeting `main` run the same checks without deploying. CI installs pinned `agent-browser@0.42.0` and Chrome for the browser checks. A failed syntax check or E2E test blocks artifact upload and deployment. Documentation-only changes are skipped; changes to tests or workflow configuration also publish after verification.
+The [GitHub Pages workflow](.github/workflows/pages.yml) runs the web checks and deploys `dist/` from `main`. The [Android TV workflow](.github/workflows/android.yml) builds APKs independently. Changes to the shared catalog trigger both workflows.
 
 To enable it:
 
