@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "android-cli": {
+      "commit": "3b5552aefa4cdf0fe5996a002ff4dea7f0e14fe9",
+      "computedHash": "586086f79fbf2588d135c962618fee51a93bf96c68430d60acf196e18fb78288",
+      "skillPath": "devtools/android-cli/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

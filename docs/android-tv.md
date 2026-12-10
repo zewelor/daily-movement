@@ -46,7 +46,9 @@ If monitoring is interrupted, reopen the run link to check its outcome. If the c
 
 ## Verify on the TV
 
-Run `adb devices -l` and use `adb -s <serial>` to target the TV. If using the optional Android CLI, check `command -v android` first. Use the checks relevant to the change.
+Run `adb devices -l` and use `adb -s <serial>` to target the TV. Use the checks relevant to the change.
+
+For layout inspection and screenshots, install the latest [Android CLI](../mise.toml) with `mise install android-cli`. Run it through `mise exec -- android`, for example `mise exec -- android layout --device=<serial>`.
 
 - **Launcher artwork** — View the HOME tile focused and unfocused. Check that the entire mark and app name are visible, then press OK to confirm the tile launches the app.
 - **Picker layout** — Use the D-pad to reach and activate the intended controls. Check a long title with larger system text and confirm the mode controls remain reachable. Restore the original text scale after the test.
