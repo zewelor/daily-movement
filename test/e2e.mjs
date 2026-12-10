@@ -88,6 +88,8 @@ try {
   assert.deepEqual(await evaluate(`({mode:document.body.dataset.mode,cards:document.querySelectorAll('.video-card').length,more:document.getElementById('library-more').textContent,channels:[...document.querySelectorAll('#creator-filters button')].map(x=>x.dataset.creator),active:document.querySelector('.mode-nav [aria-current]').dataset.mode})`), {
     mode: 'morning', cards: 8, more: 'Show all 11 videos', channels: ['all', '@first', '@second'], active: 'morning',
   });
+  await browser('find', 'role', 'button', 'click', '--name', 'Pick another', '--exact');
+  assert.equal(await evaluate(`document.querySelector('.selected').dataset.videoId`), 'bbbbbbbbbbb');
   await browser('find', 'role', 'button', 'click', '--name', 'Second', '--exact');
   assert.equal(await evaluate(`document.getElementById('library-more').textContent`), 'Show all 9 videos');
   await browser('press', 'Tab');
@@ -112,10 +114,8 @@ try {
   await browser('find', 'role', 'link', 'click', '--name', 'Day', '--exact');
   await ready('day');
   assert.deepEqual(await evaluate(`({path:location.pathname,cards:document.querySelectorAll('.video-card').length,channels:document.querySelectorAll('#creator-filters a').length,disabled:document.getElementById('shuffle').disabled,id:document.querySelector('.selected').dataset.videoId})`), {
-    path: '/project/day/', cards: 1, channels: 1, disabled: false, id: 'aaaaaaaaaaa',
+    path: '/project/day/', cards: 1, channels: 1, disabled: true, id: 'aaaaaaaaaaa',
   });
-  await browser('find', 'role', 'button', 'click', '--name', 'Pick another', '--exact');
-  assert.equal(await evaluate(`document.querySelector('.selected').dataset.videoId`), 'aaaaaaaaaaa');
   await browser('back');
   await ready('morning');
   await browser('forward');
@@ -148,7 +148,7 @@ try {
   await browser('open', `${site}day/`);
   await browser('wait', '--text', 'No videos are available');
   assert.equal(await evaluate(`document.getElementById('shuffle').disabled && document.getElementById('watch').hidden && document.getElementById('catalog-error').hidden`), true);
-  console.log(`E2E passed: clean URLs under /project/, filters, repeats, Back/Forward, player errors, mobile layout, accessibility and failure states. Evidence: ${root}`);
+  console.log(`E2E passed: clean URLs under /project/, filters, Pick another, Back/Forward, player errors, mobile layout, accessibility and failure states. Evidence: ${root}`);
 } finally {
   try {
     await browser('close');

@@ -8,6 +8,7 @@ const byId = id => document.getElementById(id);
 const state = { current: null, creator: 'all', expanded: false, player: null, ready: false, unavailable: new Set(), loadVersion: 0 };
 const modeVideos = () => videos.filter(video => Array.isArray(video.modes) && video.modes.includes(mode));
 const eligible = () => modeVideos().filter(video => !state.unavailable.has(video.id) && (state.creator === 'all' || video.creatorKey === state.creator));
+const isAnotherVideo = video => video.id !== state.current?.id;
 
 function renderModeNavigation() {
   for (const link of document.querySelectorAll('.mode-nav a[data-mode]')) {
@@ -21,7 +22,7 @@ function renderLibrary() {
   const grid = byId('video-grid');
   grid.replaceChildren();
   byId('empty-state').hidden = list.length !== 0;
-  byId('shuffle').disabled = list.length === 0;
+  byId('shuffle').disabled = !list.some(isAnotherVideo);
   const more = byId('library-more');
   more.hidden = list.length <= 8;
   more.textContent = state.expanded ? 'Show less' : `Show all ${list.length} videos`;
@@ -153,7 +154,7 @@ function attachPlayer() {
 }
 
 byId('shuffle').addEventListener('click', () => {
-  const video = selectRandomVideo(eligible());
+  const video = selectRandomVideo(eligible().filter(isAnotherVideo));
   if (video) chooseVideo(video);
 });
 byId('library-more').addEventListener('click', () => {

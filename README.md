@@ -1,6 +1,6 @@
 # Daily Movement
 
-A static follow-along exercise picker with morning and daytime modes. Every visit picks a channel with equal probability, then picks a video from that channel with equal probability. Repeats are allowed. There are no accounts, workout logs, or saved history.
+A static follow-along exercise picker with morning and daytime modes. Every visit picks a channel with equal probability, then picks a video from that channel with equal probability. **Pick another** skips the selected video and is disabled when no other video matches the active filter. There are no accounts, workout logs, or saved history.
 
 [Morning routines](https://zewelor.github.io/daily-movement/morning/) · [Daytime routines](https://zewelor.github.io/daily-movement/day/)
 
@@ -78,6 +78,6 @@ npm test
 npm run test:e2e
 ```
 
-Unit and CLI integration tests use Node's built-in test runner. End-to-end checks additionally need `agent-browser` and its Chrome installation; they build an isolated fixture, serve it under a repository prefix and exercise both mode URLs, channel filters, repeats, navigation, and failure paths. Browser results are written to the temporary directory printed by the check. External YouTube requests are blocked during that test; it verifies the application and player integration with a controlled API, not playback availability of every catalog item.
+Unit and CLI integration tests use Node's built-in test runner. End-to-end checks additionally need `agent-browser` and its Chrome installation; they build an isolated fixture, serve it under a repository prefix and exercise both mode URLs, channel filters, **Pick another**, navigation, and failure paths. Browser results are written to the temporary directory printed by the check. External YouTube requests are blocked during that test; it verifies the application and player integration with a controlled API, not playback availability of every catalog item.
 
 The original 18 videos retain their metadata and historical source notes in [docs/catalog-sources.json](docs/catalog-sources.json).
