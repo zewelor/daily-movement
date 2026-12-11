@@ -37,7 +37,7 @@ class MainActivity : Activity() {
 
     private lateinit var store: CatalogStore
     private var catalog: Catalog? = null
-    private var selected: MovementSession? = null
+    private var selected: Video? = null
     private var played = false
     private var mode = Mode.MORNING
     private var failure: Failure? = null
@@ -69,8 +69,7 @@ class MainActivity : Activity() {
         } else {
             mode = Mode.fromLink(savedInstanceState.getString("mode")) ?: Mode.at(LocalTime.now())
             @Suppress("DEPRECATION")
-            selected = savedInstanceState.getSerializable("session") as? MovementSession
-                ?: (savedInstanceState.getSerializable("video") as? Video)?.let { MovementSession(it) }
+            selected = savedInstanceState.getSerializable("video") as? Video
             played = savedInstanceState.getBoolean("played")
             failure = savedInstanceState.getString("failure")?.let(Failure::valueOf)
             render()
@@ -99,7 +98,7 @@ class MainActivity : Activity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("mode", mode.link)
-        outState.putSerializable("session", selected)
+        outState.putSerializable("video", selected)
         outState.putBoolean("played", played)
         outState.putString("failure", failure?.name)
     }
@@ -132,9 +131,7 @@ class MainActivity : Activity() {
     }
 
     private fun draw(autoplay: Boolean, exclude: String? = null) {
-        selected = catalog?.pickSession(mode, exclude)?.let { session ->
-            if (session.second != null && sessionPlayer() == null) MovementSession(session.first) else session
-        }
+        selected = catalog?.pick(mode, exclude)
         played = false
         failure = when {
             catalog == null -> Failure.CATALOG
@@ -149,52 +146,31 @@ class MainActivity : Activity() {
     private fun switchMode(nextMode: Mode) {
         if (mode == nextMode) return
         mode = nextMode
-        val exclude = selected?.first?.id?.takeIf { catalog?.hasCandidate(mode, it) == true }
+        val exclude = selected?.id?.takeIf { catalog?.hasCandidate(mode, it) == true }
         draw(autoplay = false, exclude = exclude)
     }
 
     private fun play() {
-        val session = checkNotNull(selected)
-        val video = session.first
-        val second = session.second
-        if (second == null) {
-            val url = Uri.Builder().scheme("youtube").authority("www.youtube.com").path("watch")
-                .appendQueryParameter("v", video.id).appendQueryParameter("t", "${video.playbackStartSeconds}s").build()
-            for (target in STOCK_PLAYERS + SESSION_COMPANION) {
-                val handoff = Intent(Intent.ACTION_VIEW, url).setPackage(target).putExtra("finish_on_ended", true)
-                if (openPlayer(handoff)) return
-            }
-        } else {
-            val player = sessionPlayer()
-            if (player != null) {
-                val handoff = Intent(PLAY_SESSION).setPackage(player)
-                    .putExtra("video_ids", arrayOf(video.id, second.id))
-                    .putExtra("start_seconds", intArrayOf(video.playbackStartSeconds, second.playbackStartSeconds))
-                if (openPlayer(handoff)) return
+        val video = checkNotNull(selected)
+        val url = Uri.Builder().scheme("youtube").authority("www.youtube.com").path("watch")
+            .appendQueryParameter("v", video.id).appendQueryParameter("t", "${video.playbackStartSeconds}s").build()
+        for (target in listOf("org.smarttube.stable", "org.smarttube.beta")) {
+            val handoff = Intent(Intent.ACTION_VIEW, url).setPackage(target).putExtra("finish_on_ended", true)
+            try {
+                startActivity(handoff)
+                played = true
+                failure = null
+                render()
+                return
+            } catch (_: ActivityNotFoundException) {
+                // This edition is unavailable. Try the other one.
+            } catch (error: SecurityException) {
+                Log.w(TAG, "Could not open $target", error)
             }
         }
         failure = Failure.PLAYER
         render()
         focusAction()
-    }
-
-    private fun sessionPlayer() = (listOf(SESSION_COMPANION) + STOCK_PLAYERS).firstOrNull {
-        Intent(PLAY_SESSION).setPackage(it).resolveActivity(packageManager) != null
-    }
-
-    private fun openPlayer(handoff: Intent): Boolean {
-        try {
-            startActivity(handoff)
-        } catch (_: ActivityNotFoundException) {
-            return false
-        } catch (error: SecurityException) {
-            Log.w(TAG, "Could not open ${handoff.`package`}", error)
-            return false
-        }
-        played = true
-        failure = null
-        render()
-        return true
     }
 
     private fun loadCatalog() {
@@ -265,7 +241,7 @@ class MainActivity : Activity() {
                         draw(autoplay = false)
                     }
                     Failure.EMPTY_MODE -> draw(autoplay = false)
-                    null -> draw(autoplay = true, exclude = selected?.first?.id)
+                    null -> draw(autoplay = true, exclude = selected?.id)
                 }
             }
         }
@@ -335,20 +311,13 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
-        val session = selected
-        val video = session?.first
+        val video = selected
         showThumbnail(video?.id)
         title.text = video?.title ?: getString(R.string.app_name)
         details.visibility = if (video == null) View.GONE else View.VISIBLE
         if (video != null) {
             val seconds = video.durationSeconds.toLong()
-            val second = session.second
-            details.text = if (second == null) {
-                getString(R.string.video_details, video.creator, seconds / 60, seconds % 60)
-            } else {
-                val total = session.playbackSeconds.toLong()
-                getString(R.string.session_details, second.title, total / 60, total % 60)
-            }
+            details.text = getString(R.string.video_details, video.creator, seconds / 60, seconds % 60)
         }
         val problem = failure
         status.visibility = if (problem == null) View.GONE else View.VISIBLE
@@ -404,9 +373,6 @@ class MainActivity : Activity() {
 
     private companion object {
         const val TAG = "DailyMovement"
-        const val PLAY_SESSION = "org.smarttube.PLAY_SESSION"
-        const val SESSION_COMPANION = "org.smarttube.dailymovement"
-        val STOCK_PLAYERS = listOf("org.smarttube.stable", "org.smarttube.beta")
         val refreshes = Executors.newSingleThreadExecutor()
         val thumbnails = Executors.newSingleThreadExecutor()
     }

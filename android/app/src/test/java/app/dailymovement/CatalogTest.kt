@@ -48,21 +48,6 @@ class CatalogTest {
         assertThrows(IllegalArgumentException::class.java) { Catalog.parse(invalid.toString()) }
     }
 
-    @Test fun `a short routine gets a different routine in the same mode within the session length`() {
-        val template = Catalog.parse(snapshot).videos.first()
-        val first = template.copy(durationSeconds = 310.0, startSeconds = 70, modes = setOf(Mode.DAY))
-        val wrongMode = first.copy(id = "wrong-mode", modes = setOf(Mode.MORNING))
-        val tooShort = first.copy(id = "too-short", durationSeconds = 110.0)
-        val tooLong = first.copy(id = "too-long", durationSeconds = 431.0)
-        val second = first.copy(id = "second", durationSeconds = 330.0, startSeconds = 30)
-        val catalog = Catalog(listOf(first, wrongMode, tooShort, tooLong, second))
-
-        assertEquals(MovementSession(first, second), catalog.pickSession(Mode.DAY, null) { 0.0 })
-        assertEquals(MovementSession(first), Catalog(listOf(first, wrongMode, tooShort, tooLong))
-            .pickSession(Mode.DAY, null) { 0.0 })
-        assertEquals(MovementSession(second), catalog.pickSession(Mode.DAY, first.id) { 0.999 })
-    }
-
     @Test fun `startup falls back and only a valid refresh replaces its last good cache`() {
         val cache = File(folder.root, "catalog.json")
         val store = CatalogStore(cache) { snapshot }

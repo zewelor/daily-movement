@@ -4,9 +4,7 @@ Open **Daily Movement** from the TV launcher. It picks a Morning routine before 
 
 Select **Morning** or **Daytime** to see a routine from that mode. The picker draws a different video when one is available and focuses **Play** so the next OK starts it. Its YouTube thumbnail appears above the title when available.
 
-Press **BACK** in SmartTube to return to the routine. **Next routine** draws a new session and plays it. **Repeat** replays the displayed session from each video's configured start time or the first second by default. Press **BACK** again to exit. If Android cannot open the player, **Retry** opens the same session and **Exit** closes the app.
-
-With [SmartTube for Daily Movement](#build-the-smarttube-companion) installed, a routine shorter than five minutes gets a second video when a different routine in the same mode brings the session to six to ten minutes. The app counts from each video's playback start. One press of **OK** starts the session, the second video starts automatically, and the player closes at the end. **BACK** during playback cancels the rest of the session. Standard SmartTube Stable and Beta play individual routines.
+Press **BACK** in SmartTube to return to the routine. **Next routine** draws a different video and plays it. **Repeat** plays the displayed video from its configured start time or the first second by default. Press **BACK** again to exit. If Android cannot hand the video to SmartTube, **Retry** opens the same video and **Exit** closes the app.
 
 The picker starts with its last validated download or the bundled snapshot. It refreshes [the published catalog](https://zewelor.github.io/daily-movement/catalog.json) in the background. Once a refresh succeeds, future draws use the new catalog. Publishing an exercise-list update to Pages is enough to update the catalog on TV.
 
@@ -27,21 +25,6 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 The debug app is **Daily Movement (test)**, with a **TEST** badge on the launcher tile, package `app.dailymovement.test`, and URI scheme `daily-movement-test`. Keep its local Gradle cache for repeat installs signed by the same debug key.
-
-### Build the SmartTube companion
-
-The [patch](../android/smarttube/32.80-play-session.patch) is based on SmartTube Stable 32.80 at `41fbc7c60ee28e6f13cee74ff630dac6df2724bf`. The companion uses package `org.smarttube.dailymovement` and runs alongside SmartTube Stable or Beta. It receives both video IDs and start times together and closes when the second video ends.
-
-With JDK 17, Android SDK Platform 34 and Build-Tools 30.0.3, run these commands from the Daily Movement repository root.
-
-```sh
-git clone --branch 32.80s --recurse-submodules https://github.com/yuliskov/SmartTube.git ../daily-movement-smarttube
-git -C ../daily-movement-smarttube apply --ignore-space-change "$PWD/android/smarttube/32.80-play-session.patch"
-cd ../daily-movement-smarttube
-./gradlew :smarttubetv:assembleStstableDebug
-```
-
-Install the debug APK for the TV's ABI from `smarttubetv/build/outputs/apk/ststable/debug/` using `adb install -r`. Test with the Daily Movement debug app.
 
 ## Release artifacts and updates
 
@@ -71,7 +54,6 @@ For layout inspection and screenshots, install the latest [Android CLI](../mise.
 - **Picker layout** — Use the D-pad to reach and activate the intended controls. Check a long title with larger system text and confirm the mode controls remain reachable. Restore the original text scale after the test.
 - **Mode switch** — Open a picker link. Confirm **Play** is focused. Move focus to the other mode and check that the card changes when you press OK. Confirm the new routine belongs to that mode and **Play** has focus. Press OK again to play the displayed routine. After BACK, check that **Repeat** plays the same video.
 - **Playback and links** — Start playback from HOME. One BACK should restore the selected routine and focus **Next routine** when available. A second BACK should exit. For link changes, try all six [deep links](#deep-links) with ADB and confirm whether each opens the picker or starts playback.
-- **Two-video sessions** — With the companion installed, start a short routine from the TV launcher with one OK. Verify that the second video starts automatically and the picker returns after it ends. Use **Repeat** to replay the same pair. Show the SmartTube playback controls during the first video, then press BACK once. Verify the picker returns and the second video never starts. Repeat the Back check with the controls hidden. Open a longer routine and check single-video playback.
 - **Home Assistant** — When the integration is in scope, run the [Home Assistant action](#deep-links) in Home Assistant and confirm playback on the TV. Record this result separately from the ADB link checks.
 
 Record which checks passed on the target TV and which could not be verified.
