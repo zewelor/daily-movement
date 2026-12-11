@@ -20,6 +20,7 @@ Make it easy to start a short movement session every day from a familiar cue, su
 
 ## Android TV
 
+- Before implementing a playback change, show the simplest verified flow using the apps already installed on the TV. If a proposed option requires another app, a custom build, or a change to the player's global settings, explain the impact in the plan and get explicit approval for that option before implementing it.
 - For Android changes, use [Build and install](docs/android-tv.md#build-and-install) and follow the relevant [device checks](docs/android-tv.md#verify-on-the-tv). Launcher artwork and D-pad behavior need verification on the target TV.
 
 ### Android releases
