@@ -9,6 +9,7 @@
     <string name="daytime">Daytime</string>
     <string name="catalog_unavailable">The exercise catalog could not be opened.</string>
     <string name="empty_mode">No routines are available for this mode.</string>
-    <string name="player_unavailable">Could not open this video in SmartTube. Check that Stable or Beta is installed.</string>
+    <string name="player_unavailable">Could not open this routine in SmartTube. Check that the player is installed.</string>
     <string name="video_details">%1$s · %2$d:%3$02d</string>
+    <string name="session_details">Then %1$s\n%2$d:%3$02d total</string>
 </resources>

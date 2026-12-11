@@ -29,13 +29,30 @@ internal data class Video(
 ) : Serializable {
     // SmartTube treats a zero timestamp as a request to resume at its saved position.
     val playbackStartSeconds get() = startSeconds ?: 1
+    val playbackSeconds get() = (durationSeconds - playbackStartSeconds).coerceAtLeast(0.0)
+}
+
+internal data class MovementSession(val first: Video, val second: Video? = null) : Serializable {
+    val playbackSeconds get() = first.playbackSeconds + (second?.playbackSeconds ?: 0.0)
 }
 
 internal data class Catalog(val videos: List<Video>) {
     fun hasCandidate(mode: Mode, excludedId: String?) = videos.any { mode in it.modes && it.id != excludedId }
 
-    fun pick(mode: Mode, excludedId: String?, random: () -> Double = Random.Default::nextDouble): Video? {
-        val pools = videos.filter { mode in it.modes && it.id != excludedId }.groupBy { it.creatorKey }.values.toList()
+    fun pick(mode: Mode, excludedId: String?, random: () -> Double = Random.Default::nextDouble): Video? =
+        pick(videos.filter { mode in it.modes && it.id != excludedId }, random)
+
+    fun pickSession(mode: Mode, excludedId: String?, random: () -> Double = Random.Default::nextDouble): MovementSession? {
+        val first = pick(mode, excludedId, random) ?: return null
+        if (first.playbackSeconds >= 300) return MovementSession(first)
+        val partners = videos.filter {
+            mode in it.modes && it.id != first.id && first.playbackSeconds + it.playbackSeconds in 360.0..600.0
+        }
+        return MovementSession(first, pick(partners, random))
+    }
+
+    private fun pick(candidates: List<Video>, random: () -> Double): Video? {
+        val pools = candidates.groupBy { it.creatorKey }.values.toList()
         if (pools.isEmpty()) return null
         val pool = pools[(random() * pools.size).toInt()]
         return pool[(random() * pool.size).toInt()]

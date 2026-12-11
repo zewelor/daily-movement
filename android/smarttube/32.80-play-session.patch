@@ -1,0 +1,264 @@
+diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java
+index e183060..efabcb9 100644
+--- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java
++++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/models/playback/controllers/VideoLoaderController.java
+@@ -33,6 +33,8 @@ public class VideoLoaderController extends BasePlayerController {
+     private static final int MIN_SHUFFLE_SIZE = 30;
+     private final Playlist mPlaylist;
+     private Video mPendingVideo;
++    private Video mSessionVideo;
++    private Video mNextSessionVideo;
+     private SuggestionsController mSuggestionsController;
+     private ErrorFixerController mErrorFixerController;
+     private Disposable mFormatInfoAction;
+@@ -71,12 +73,29 @@ public class VideoLoaderController extends BasePlayerController {
+         mErrorFixerController = getController(ErrorFixerController.class);
+     }
+
++    public void setSession(Video current, Video next) {
++        mSessionVideo = current;
++        mNextSessionVideo = next;
++    }
++
++    public boolean hasActiveSession() {
++        return mSessionVideo != null;
++    }
++
++    @Override
++    public void onFinish() {
++        setSession(null, null);
++    }
++
+     @Override
+     public void onNewVideo(Video item) {
+         if (item == null) {
+             return;
+         }
+
++        if (item != mSessionVideo) {
++            setSession(null, null);
++        }
+         item.isShuffled = false;
+
+         if (!item.fromQueue && !item.belongsToPlaybackQueue()) {
+@@ -297,7 +316,9 @@ public class VideoLoaderController extends BasePlayerController {
+
+             // 18+ video or the video is hidden/removed
+             player.showOverlay(true);
+-            loadNextVideo(5_000);
++            if (!hasActiveSession()) {
++                loadNextVideo(5_000);
++            }
+         } else if (acceptAdaptiveFormats(formatInfo) && formatInfo.containsDashFormats() && !preferSabrLive(formatInfo)) {
+             Log.d(TAG, "Loading regular video in dash format...");
+
+@@ -406,6 +427,17 @@ public class VideoLoaderController extends BasePlayerController {
+             return;
+         }
+
++        if (video == mSessionVideo) {
++            Video next = mNextSessionVideo;
++            setSession(next, null);
++            if (next == null) {
++                getPlayer().finishReally();
++            } else {
++                openVideoInt(next);
++            }
++            return;
++        }
++
+         if (isEmbedPlayer()) {
+             playbackMode = PlayerConstants.PLAYBACK_MODE_CLOSE;
+         }
+diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/PlaybackPresenter.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/PlaybackPresenter.java
+index 3514d8f..613894d 100644
+--- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/PlaybackPresenter.java
++++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/PlaybackPresenter.java
+@@ -110,6 +110,10 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
+     }
+
+     public void openVideo(Video video) {
++        openSession(video, null);
++    }
++
++    public void openSession(Video video, Video next) {
+         if (video == null) {
+             return;
+         }
+@@ -122,6 +126,9 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
+             //getController(VideoStateController.class).saveState();
+         }
+
++        if (next != null) {
++            getController(VideoLoaderController.class).setSession(video, next);
++        }
+         onNewVideo(video);
+
+         getViewManager().startView(PlaybackView.class);
+diff --git a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter.java b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter.java
+index 001043a..ca5259c 100644
+--- a/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter.java
++++ b/common/src/main/java/com/liskovsoft/smartyoutubetv2/common/app/presenters/SplashPresenter.java
+@@ -192,6 +192,29 @@ public class SplashPresenter extends BasePresenter<SplashView> {
+     }
+
+     private void initIntentChain() {
++        mIntentChain.add(intent -> {
++            if (intent == null || !"org.smarttube.PLAY_SESSION".equals(intent.getAction())) {
++                return false;
++            }
++
++            String[] ids = intent.getStringArrayExtra("video_ids");
++            int[] starts = intent.getIntArrayExtra("start_seconds");
++            if (ids == null || starts == null || ids.length != 2 || starts.length != 2 ||
++                    ids[0] == null || ids[1] == null || !ids[0].matches("[A-Za-z0-9_-]{11}") ||
++                    !ids[1].matches("[A-Za-z0-9_-]{11}") || ids[0].equals(ids[1]) ||
++                    starts[0] <= 0 || starts[1] <= 0) {
++                return true;
++            }
++
++            Video first = Video.from(ids[0]);
++            first.pendingPosMs = starts[0] * 1000L;
++            Video second = Video.from(ids[1]);
++            second.pendingPosMs = starts[1] * 1000L;
++            PlaybackPresenter.instance(getContext()).openSession(first, second);
++            enablePlayerOnlyModeIfNeeded(intent);
++            return true;
++        });
++
+         mIntentChain.add(intent -> {
+             String accountName = IntentExtractor.extractAccountName(intent);
+
+diff --git a/leanbackassistant/src/ststable/res/values/strings.xml b/leanbackassistant/src/ststable/res/values/strings.xml
+index 9b0e26b..fdfe3e1 100644
+--- a/leanbackassistant/src/ststable/res/values/strings.xml
++++ b/leanbackassistant/src/ststable/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <resources>
+     <string name="search_label">SmartTube</string>
+     <string name="settings_description">SmartTube Videos</string>
+-    <string translatable="false" name="search_authority">org.smarttube.stable</string>
++    <string translatable="false" name="search_authority">org.smarttube.dailymovement</string>
+ </resources>
+diff --git a/leanbackassistant/src/ststable/res/xml/searchable.xml b/leanbackassistant/src/ststable/res/xml/searchable.xml
+index 8255642..fe7b10a 100644
+--- a/leanbackassistant/src/ststable/res/xml/searchable.xml
++++ b/leanbackassistant/src/ststable/res/xml/searchable.xml
+@@ -18,9 +18,9 @@
+     android:label="@string/search_label"
+     android:icon="@drawable/lb_ic_in_app_search"
+     android:searchSettingsDescription="@string/settings_description"
+-    android:searchSuggestAuthority="org.smarttube.stable"
++    android:searchSuggestAuthority="org.smarttube.dailymovement"
+     android:searchSuggestIntentAction="android.intent.action.VIEW"
+-    android:searchSuggestIntentData="content://org.smarttube.stable/video"
++    android:searchSuggestIntentData="content://org.smarttube.dailymovement/video"
+     android:queryAfterZeroResults="true"
+     android:searchSuggestPath="search"
+     android:searchSuggestThreshold="0" />
+\ No newline at end of file
+diff --git a/smarttubetv/build.gradle b/smarttubetv/build.gradle
+index 36fadb4..1230606 100644
+--- a/smarttubetv/build.gradle
++++ b/smarttubetv/build.gradle
+@@ -30,9 +30,9 @@ if (keystorePropertiesFile.exists()) {
+     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
+ }
+
+-// The first letter of the flavor name must be in uppercase
+-if (new File("${projectDir}/google-services.json").exists() && (getGradle().getStartParameter().getTaskRequests().toString().contains("Stbeta") ||
+-        getGradle().getStartParameter().getTaskRequests().toString().contains("Ststable"))) {
++// The Daily Movement companion has no entry in the stock Firebase configuration.
++if (new File("${projectDir}/google-services.json").exists() &&
++        getGradle().getStartParameter().getTaskRequests().toString().contains("Stbeta")) {
+     // Google Services Gradle plugin (transforms google-services.json file)
+     apply plugin: 'com.google.gms.google-services'
+
+@@ -164,7 +164,7 @@ android {
+             targetSdkVersion project.properties.compileSdkVersion
+         }
+         ststable {
+-            applicationId "org.smarttube.stable"
++            applicationId "org.smarttube.dailymovement"
+             targetSdkVersion project.properties.compileSdkVersion
+         }
+         stfdroid {
+diff --git a/smarttubetv/src/main/AndroidManifest.xml b/smarttubetv/src/main/AndroidManifest.xml
+index 3a095e6..58475a2 100644
+--- a/smarttubetv/src/main/AndroidManifest.xml
++++ b/smarttubetv/src/main/AndroidManifest.xml
+@@ -92,6 +92,10 @@
+                 <category android:name="android.intent.category.LAUNCHER" />
+                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+             </intent-filter>
++            <intent-filter>
++                <action android:name="org.smarttube.PLAY_SESSION"/>
++                <category android:name="android.intent.category.DEFAULT"/>
++            </intent-filter>
+             <!-- Process intents from other apps -->
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+diff --git a/smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/PlaybackActivity.java b/smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/PlaybackActivity.java
+index e49efae..f22dfdd 100644
+--- a/smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/PlaybackActivity.java
++++ b/smarttubetv/src/main/java/com/liskovsoft/smartyoutubetv2/tv/ui/playback/PlaybackActivity.java
+@@ -12,8 +12,10 @@ import androidx.fragment.app.Fragment;
+
+ import com.liskovsoft.sharedutils.helpers.Helpers;
+ import com.liskovsoft.sharedutils.mylogger.Log;
++import com.liskovsoft.smartyoutubetv2.common.app.models.playback.controllers.VideoLoaderController;
+ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerEngine;
+ import com.liskovsoft.smartyoutubetv2.common.app.presenters.AppDialogPresenter;
++import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
+ import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+ import com.liskovsoft.smartyoutubetv2.common.prefs.GeneralData;
+ import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
+@@ -57,6 +59,13 @@ public class PlaybackActivity extends LeanbackActivity {
+
+     @Override
+     public boolean dispatchKeyEvent(KeyEvent event) {
++        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && hasActiveSession()) {
++            if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
++                finishReally();
++            }
++            return true;
++        }
++
+         if (mPlaybackFragment != null) {
+             mPlaybackFragment.onDispatchKeyEvent(event);
+         }
+@@ -159,6 +168,11 @@ public class PlaybackActivity extends LeanbackActivity {
+     public void finish() {
+         Log.d(TAG, "Finishing activity...");
+
++        if (isBackPressed() && hasActiveSession()) {
++            finishReally();
++            return;
++        }
++
+         //if (isBackgroundBackEnabled()) {
+         //    mPlaybackFragment.blockEngine(true);
+         //}
+@@ -192,6 +206,11 @@ public class PlaybackActivity extends LeanbackActivity {
+         }
+     }
+
++    private boolean hasActiveSession() {
++        return mPlaybackFragment != null && PlaybackPresenter.instance(this)
++                .getController(VideoLoaderController.class).hasActiveSession();
++    }
++
+     @Override
+     public void finishReally() {
+         super.finishReally();
+diff --git a/smarttubetv/src/ststable/res/values/strings.xml b/smarttubetv/src/ststable/res/values/strings.xml
+index fd35d71..55abba3 100644
+--- a/smarttubetv/src/ststable/res/values/strings.xml
++++ b/smarttubetv/src/ststable/res/values/strings.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string translatable="false" name="app_name"><![CDATA[SmartTube]]></string>
++    <string translatable="false" name="app_name"><![CDATA[SmartTube for Daily Movement]]></string>
+     <string translatable="false" name="browse_title"><![CDATA[SmartTube]]></string>
+ </resources>
