@@ -88,6 +88,7 @@ function iframeFor(video) {
   frame.title = `${video.title} — ${video.creator}`;
   const url = new URL(`https://www.youtube-nocookie.com/embed/${video.id}`);
   url.search = new URLSearchParams({ autoplay: '1', playsinline: '1', hl: 'en', enablejsapi: '1', rel: '0', origin: location.origin });
+  if (video.startSeconds !== undefined) url.searchParams.set('start', video.startSeconds);
   frame.src = url.toString();
   frame.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
   frame.allowFullscreen = true;
@@ -103,7 +104,7 @@ function chooseVideo(video) {
     const frame = state.player.getIframe();
     frame.title = `${video.title} — ${video.creator}`;
     // Reuse the player so its native sound and volume settings are preserved.
-    state.player.loadVideoById({ videoId: video.id });
+    state.player.loadVideoById({ videoId: video.id, startSeconds: video.startSeconds });
     return;
   }
   // The plain iframe remains usable if a blocker prevents the optional Player API.

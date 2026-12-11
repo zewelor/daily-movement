@@ -4,7 +4,7 @@ Open **Daily Movement** from the TV launcher. It picks a Morning routine before 
 
 Select **Morning** or **Daytime** to see a routine from that mode. The picker draws a different video when one is available and focuses **Play** so the next OK starts it. Its YouTube thumbnail appears above the title when available.
 
-Press **BACK** in SmartTube to return to the routine. **Next routine** draws a different video and plays it. **Repeat** plays the displayed video from the first second. Press **BACK** again to exit. If Android cannot hand the video to SmartTube, **Retry** opens the same video and **Exit** closes the app.
+Press **BACK** in SmartTube to return to the routine. **Next routine** draws a different video and plays it. **Repeat** plays the displayed video from its configured start time or the first second by default. Press **BACK** again to exit. If Android cannot hand the video to SmartTube, **Retry** opens the same video and **Exit** closes the app.
 
 The picker starts with its last validated download or the bundled snapshot. It refreshes [the published catalog](https://zewelor.github.io/daily-movement/catalog.json) in the background. Once a refresh succeeds, future draws use the new catalog. Publishing an exercise-list update to Pages is enough to update the catalog on TV.
 

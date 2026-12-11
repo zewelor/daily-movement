@@ -6,7 +6,7 @@
       { "key": "@third", "name": "Third", "url": "https://www.youtube.com/@third/videos" }
     ],
     "videos": [
-      { "id": "aaaaaaaaaaa", "title": "Morning stretch", "creator": "First", "creatorKey": "@first", "durationSeconds": 300, "modes": ["morning"] },
+      { "id": "aaaaaaaaaaa", "title": "Morning stretch", "creator": "First", "creatorKey": "@first", "durationSeconds": 300, "modes": ["morning"], "startSeconds": 16 },
       { "id": "bbbbbbbbbb1", "title": "Shoulder mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 320, "modes": ["morning", "day"] },
       { "id": "bbbbbbbbbb2", "title": "Hip mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 330, "modes": ["morning"] },
       { "id": "bbbbbbbbbb3", "title": "Full body mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 650, "modes": ["morning"] },

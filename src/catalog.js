@@ -29,8 +29,8 @@ export function readVideoList(groups) {
     if (handles.has(channel.toLowerCase())) throw new Error(`Duplicate channel group: ${channel}`);
     handles.add(channel.toLowerCase());
     for (const video of videos) {
-      if (!isObject(video) || Object.keys(video).some(key => !['url', 'modes'].includes(key))) {
-        throw new Error(`Each video in ${channel} must contain only url and modes.`);
+      if (!isObject(video) || Object.keys(video).some(key => !['url', 'modes', 'startSeconds'].includes(key))) {
+        throw new Error(`Each video in ${channel} must contain url and modes, with optional startSeconds.`);
       }
       const id = videoIdFromUrl(video.url);
       if (ids.has(id)) throw new Error(`Duplicate video ID: ${id}`);
@@ -38,14 +38,17 @@ export function readVideoList(groups) {
       if (!Array.isArray(video.modes) || !video.modes.length || video.modes.some(mode => !MODES.includes(mode)) || new Set(video.modes).size !== video.modes.length) {
         throw new Error(`Invalid modes for ${id}: choose morning, day, or both without duplicates.`);
       }
-      entries.push({ id, channel, modes: [...video.modes] });
+      if (Object.hasOwn(video, 'startSeconds') && (!Number.isSafeInteger(video.startSeconds) || video.startSeconds <= 0)) {
+        throw new Error(`Invalid startSeconds for ${id}: choose a positive whole second.`);
+      }
+      entries.push({ id, channel, modes: [...video.modes], startSeconds: video.startSeconds });
     }
   }
   if (!entries.length) throw new Error('videos.json must contain at least one video.');
   return entries;
 }
 
-export function validateMetadata(record, { id, channel }) {
+export function validateMetadata(record, { id, channel, startSeconds }) {
   if (!isObject(record)) throw new Error(`Missing metadata for ${id}. Run npm run sync:videos.`);
   if (Object.keys(record).some(key => !['title', 'author', 'channel', 'durationSeconds'].includes(key))) {
     throw new Error(`Unexpected metadata fields for ${id}.`);
@@ -56,6 +59,9 @@ export function validateMetadata(record, { id, channel }) {
   }
   if (!Number.isFinite(record.durationSeconds) || record.durationSeconds <= 0) {
     throw new Error(`Metadata duration for ${id} must be a finite number greater than zero.`);
+  }
+  if (startSeconds !== undefined && startSeconds >= record.durationSeconds) {
+    throw new Error(`Invalid startSeconds for ${id}: the start must precede the end of the video.`);
   }
 }
 
@@ -69,7 +75,7 @@ export function buildCatalog(groups, metadata) {
     if (!channels.has(entry.channel)) {
       channels.set(entry.channel, { key: entry.channel, name: record.author, url: `https://www.youtube.com/@${encodeURIComponent(entry.channel.slice(1))}/videos` });
     }
-    return { id: entry.id, title: record.title, creator: record.author, creatorKey: entry.channel, durationSeconds: record.durationSeconds, modes: entry.modes };
+    return { id: entry.id, title: record.title, creator: record.author, creatorKey: entry.channel, durationSeconds: record.durationSeconds, modes: entry.modes, startSeconds: entry.startSeconds };
   });
   return { channels: [...channels.values()], videos };
 }

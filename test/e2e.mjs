@@ -9,7 +9,7 @@ import { fixture, record, run, video } from './helpers.mjs';
 
 const execute = promisify(execFile);
 const groups = {
-  '@first': [video('aaaaaaaaaaa'), video('bbbbbbbbbbb', ['morning'])],
+  '@first': [{ ...video('aaaaaaaaaaa'), startSeconds: 16 }, video('bbbbbbbbbbb', ['morning'])],
   '@second': Array.from({ length: 9 }, (_, i) => video(`cccccccccc${i}`, ['morning'])),
 };
 const metadata = { aaaaaaaaaaa: { ...record('Long stretch'), durationSeconds: 900 }, bbbbbbbbbbb: record('Morning warmup') };
@@ -78,8 +78,8 @@ try {
   await browser('open', `${site}morning/`);
   await ready('morning');
   await checkHeader();
-  assert.deepEqual(await evaluate(`(()=>{const player=testPlayers.at(-1);return {autoplay:player.autoplay,muted:player.muted};})()`), {
-    autoplay: true, muted: false,
+  assert.deepEqual(await evaluate(`(()=>{const player=testPlayers.at(-1);return {autoplay:player.autoplay,muted:player.muted,start:player.embedStart};})()`), {
+    autoplay: true, muted: false, start: '16',
   });
   await browser('snapshot', '-i');
   assert.deepEqual(await evaluate(`(()=>{const link=document.querySelector('a[aria-label="Open Second on YouTube (opens in a new tab)"]');return {href:link?.href,target:link?.target,filter:link?.previousElementSibling?.dataset.creator,links:document.querySelectorAll('#creator-filters a').length};})()`), {
@@ -90,6 +90,7 @@ try {
   });
   await browser('find', 'role', 'button', 'click', '--name', 'Pick another', '--exact');
   assert.equal(await evaluate(`document.querySelector('.selected').dataset.videoId`), 'bbbbbbbbbbb');
+  assert.equal(await evaluate('testPlayers.at(-1).requestedStart'), null);
   await browser('find', 'role', 'button', 'click', '--name', 'Second', '--exact');
   assert.equal(await evaluate(`document.getElementById('library-more').textContent`), 'Show all 9 videos');
   await browser('press', 'Tab');
@@ -104,6 +105,7 @@ try {
   await browser('focus', 'button[data-video-id="aaaaaaaaaaa"]');
   await browser('press', 'Enter');
   assert.equal(await evaluate('document.activeElement.id'), 'watch');
+  assert.equal(await evaluate('testPlayers.at(-1).requestedStart'), 16);
   assert.equal(await evaluate(`(()=>{const p=testPlayers.at(-1);p.events.onStateChange({target:p,data:1});return p.pauses;})()`), 0);
 
   await evaluate('testPlayers.at(-1).defer = true');

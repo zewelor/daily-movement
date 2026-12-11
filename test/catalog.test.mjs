@@ -37,6 +37,14 @@ test('rejects non-YouTube links and unavailable or invalid metadata', () => {
   }
 });
 
+test('requires a configured start to be a whole second inside the video', () => {
+  const withStart = startSeconds => ({ '@first': [{ ...groups['@first'][0], startSeconds }] });
+  assert.equal(buildCatalog(withStart(16), metadata).videos[0].startSeconds, 16);
+  for (const startSeconds of [0, -1, 0.5, '16', 900]) {
+    assert.throws(() => buildCatalog(withStart(startSeconds), metadata), /startSeconds/);
+  }
+});
+
 test('shares the channel and video selection contract with Android', async () => {
   const { catalog, draws } = JSON.parse(await readFile(new URL('./fixtures/catalog-selection.json', import.meta.url), 'utf8'));
   for (const { mode, exclude, random, expected } of draws) {

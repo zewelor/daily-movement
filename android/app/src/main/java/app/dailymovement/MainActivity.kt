@@ -152,9 +152,8 @@ class MainActivity : Activity() {
 
     private fun play() {
         val video = checkNotNull(selected)
-        // SmartTube treats a zero timestamp as a request to resume at its saved position.
         val url = Uri.Builder().scheme("youtube").authority("www.youtube.com").path("watch")
-            .appendQueryParameter("v", video.id).appendQueryParameter("t", "1s").build()
+            .appendQueryParameter("v", video.id).appendQueryParameter("t", "${video.playbackStartSeconds}s").build()
         for (target in listOf("org.smarttube.stable", "org.smarttube.beta")) {
             val handoff = Intent(Intent.ACTION_VIEW, url).setPackage(target).putExtra("finish_on_ended", true)
             try {

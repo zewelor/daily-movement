@@ -25,7 +25,11 @@ internal data class Video(
     val creatorKey: String,
     val durationSeconds: Double,
     val modes: Set<Mode>,
-) : Serializable
+    val startSeconds: Int? = null,
+) : Serializable {
+    // SmartTube treats a zero timestamp as a request to resume at its saved position.
+    val playbackStartSeconds get() = startSeconds ?: 1
+}
 
 internal data class Catalog(val videos: List<Video>) {
     fun hasCandidate(mode: Mode, excludedId: String?) = videos.any { mode in it.modes && it.id != excludedId }
@@ -62,7 +66,11 @@ internal data class Catalog(val videos: List<Video>) {
                     require(videoId.matches(id) && creatorKey in channelKeys) { "Invalid video or channel: $id" }
                     require(duration != null && duration.isFinite() && duration > 0) { "Invalid duration for $id" }
                     require(modes.isNotEmpty() && modes.size == modeList.length()) { "Invalid modes for $id" }
-                    Video(id, row.text("title"), row.text("creator"), creatorKey, duration, modes)
+                    val startSeconds = row.opt("startSeconds") as? Int
+                    require(!row.has("startSeconds") || (startSeconds != null && startSeconds > 0 && startSeconds < duration)) {
+                        "Invalid startSeconds for $id"
+                    }
+                    Video(id, row.text("title"), row.text("creator"), creatorKey, duration, modes, startSeconds)
                 }
                 require(videos.isNotEmpty() && videos.map { it.id }.toSet().size == videos.size) {
                     "The catalog must contain unique videos"

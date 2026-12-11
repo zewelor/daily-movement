@@ -39,6 +39,15 @@ class CatalogTest {
         assertEquals(Mode.DAY, Mode.at(LocalTime.of(11, 0)))
     }
 
+    @Test fun `reads optional start time and rejects a start at the end`() {
+        val videos = Catalog.parse(snapshot).videos
+        assertEquals(16, videos.first().startSeconds)
+        assertNull(videos.last().startSeconds)
+        val invalid = JSONObject(snapshot)
+        invalid.getJSONArray("videos").getJSONObject(0).put("startSeconds", 300)
+        assertThrows(IllegalArgumentException::class.java) { Catalog.parse(invalid.toString()) }
+    }
+
     @Test fun `startup falls back and only a valid refresh replaces its last good cache`() {
         val cache = File(folder.root, "catalog.json")
         val store = CatalogStore(cache) { snapshot }

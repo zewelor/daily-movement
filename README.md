@@ -23,6 +23,8 @@ Edit **`videos.json`**. It is the only editorial list, grouped by YouTube channe
 
 A video can belong to `morning`, `day`, or both. Titles, authors and durations come from YouTube; keep them out of this list. The one-time playlist import and its skipped entries are documented in [docs/playlist-import.md](docs/playlist-import.md).
 
+To start a routine at a specific chapter, add `startSeconds` to its entry in `videos.json`. Use a positive whole second before the end of the video. The catalog still shows the full published duration.
+
 ## Synchronize metadata explicitly
 
 Node.js and [yt-dlp](https://github.com/yt-dlp/yt-dlp) on `PATH` are needed for synchronization. No media is downloaded and no npm packages are required.

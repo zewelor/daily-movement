@@ -38,6 +38,14 @@
         "morning",
         "day"
       ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=TXGzHfG0K1U",
+      "modes": [
+        "morning",
+        "day"
+      ],
+      "startSeconds": 16
     }
   ],
   "@julia.reppel": [
