@@ -46,6 +46,33 @@
         "day"
       ],
       "startSeconds": 16
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=jEZjcSr9OZ4",
+      "modes": [
+        "morning"
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=kBVcgJbRw4s",
+      "modes": [
+        "morning",
+        "day"
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=ycJEChZbmig",
+      "modes": [
+        "morning",
+        "day"
+      ]
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=qj9qpfLz_Y0",
+      "modes": [
+        "morning",
+        "day"
+      ]
     }
   ],
   "@julia.reppel": [
