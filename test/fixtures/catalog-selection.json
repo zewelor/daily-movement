@@ -10,10 +10,12 @@
       { "id": "bbbbbbbbbb1", "title": "Shoulder mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 320, "modes": ["morning", "day"] },
       { "id": "bbbbbbbbbb2", "title": "Hip mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 330, "modes": ["morning"] },
       { "id": "bbbbbbbbbb3", "title": "Full body mobility", "creator": "Second", "creatorKey": "@second", "durationSeconds": 650, "modes": ["morning"] },
+      { "id": "nnnnnnnnnnn", "title": "Bedtime stretch", "creator": "First", "creatorKey": "@first", "durationSeconds": 649, "modes": ["night"] },
       { "id": "ccccccccccc", "title": "Work break", "creator": "Third", "creatorKey": "@third", "durationSeconds": 240, "modes": ["morning", "day"] }
     ]
   },
   "draws": [
+    { "mode": "night", "random": [0.0, 0.0], "expected": "nnnnnnnnnnn" },
     { "mode": "morning", "random": [0.33, 0.99], "expected": "aaaaaaaaaaa" },
     { "mode": "morning", "random": [0.34, 0.0], "expected": "bbbbbbbbbb1" },
     { "mode": "morning", "random": [0.5, 0.34], "expected": "bbbbbbbbbb2" },

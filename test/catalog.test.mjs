@@ -22,7 +22,7 @@ test('builds mode assignments and accepts an explicitly curated longer video', (
 });
 
 test('rejects missing, unknown and repeated modes, duplicate films and wrong ownership', () => {
-  for (const modes of [[], ['night'], ['day', 'day']]) {
+  for (const modes of [[], ['evening'], ['day', 'day']]) {
     assert.throws(() => buildCatalog({ '@first': [{ ...groups['@first'][0], modes }] }, metadata), /mode/i);
   }
   assert.throws(() => buildCatalog({ '@first': [groups['@first'][0], groups['@first'][0]] }, metadata), /duplicate/i);

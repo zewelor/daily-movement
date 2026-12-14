@@ -34,9 +34,26 @@ class CatalogTest {
         assertNull(dayOnly.pick(Mode.DAY, "bbbbbbbbbb1"))
     }
 
-    @Test fun `local time switches mode at eleven`() {
+    @Test fun `local time switches mode at 11, 20 and midnight`() {
         assertEquals(Mode.MORNING, Mode.at(LocalTime.of(10, 59, 59)))
         assertEquals(Mode.DAY, Mode.at(LocalTime.of(11, 0)))
+        assertEquals(Mode.DAY, Mode.at(LocalTime.of(19, 59, 59)))
+        assertEquals(Mode.NIGHT, Mode.at(LocalTime.of(20, 0)))
+        assertEquals(Mode.NIGHT, Mode.at(LocalTime.MAX))
+        assertEquals(Mode.MORNING, Mode.at(LocalTime.MIDNIGHT))
+        assertEquals(Mode.NIGHT, Mode.fromLink("night"))
+        assertNull(Mode.fromLink("evening"))
+    }
+
+    @Test fun `a pre-upgrade cache or download cannot displace night routines`() {
+        val legacy = snapshot.replace("\"night\"", "\"day\"")
+        val cache = File(folder.root, "catalog.json")
+        cache.writeText(legacy)
+        val store = CatalogStore(cache) { snapshot }
+        assertEquals("nnnnnnnnnnn", store.load().pick(Mode.NIGHT, null)?.id)
+        store.refresh { snapshot }
+        assertThrows(IllegalArgumentException::class.java) { store.refresh { legacy } }
+        assertEquals(snapshot, cache.readText())
     }
 
     @Test fun `reads optional start time and rejects a start at the end`() {

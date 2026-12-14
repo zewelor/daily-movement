@@ -7,6 +7,7 @@
     <string name="exit">Exit</string>
     <string name="morning">Morning</string>
     <string name="daytime">Daytime</string>
+    <string name="night">Night</string>
     <string name="catalog_unavailable">The exercise catalog could not be opened.</string>
     <string name="empty_mode">No routines are available for this mode.</string>
     <string name="player_unavailable">Could not open this video in SmartTube. Check that Stable or Beta is installed.</string>

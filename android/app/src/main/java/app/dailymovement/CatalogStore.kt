@@ -14,7 +14,7 @@ internal class CatalogStore(private val cache: File, private val snapshot: () ->
     fun load(): Catalog {
         if (cache.exists()) {
             try {
-                return Catalog.parse(cache.readText())
+                return parseDownload(cache.readText())
             } catch (error: IOException) {
                 logger.log(Level.WARNING, "Catalog cache unreadable, using snapshot", error)
             } catch (error: IllegalArgumentException) {
@@ -24,9 +24,14 @@ internal class CatalogStore(private val cache: File, private val snapshot: () ->
         return Catalog.parse(snapshot())
     }
 
+    // A cached or still-published two-mode catalog must not hide the bundled Night routines.
+    private fun parseDownload(source: String) = Catalog.parse(source).also {
+        require(it.hasCandidate(Mode.NIGHT, null)) { "Catalog has no Night routines" }
+    }
+
     fun refresh(fetch: () -> String): Catalog {
         val source = fetch()
-        val valid = Catalog.parse(source)
+        val valid = parseDownload(source)
         val pending = Files.createTempFile(cache.parentFile!!.toPath(), "catalog-", ".tmp")
         try {
             pending.toFile().writeText(source)

@@ -63,7 +63,7 @@ test('removing a film prunes its metadata and invalid configuration preserves th
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(Object.keys(JSON.parse(await readFile(join(root, 'video-metadata.json')))), ['aaaaaaaaaaa']);
   const before = await readFile(join(root, 'video-metadata.json'), 'utf8');
-  await writeJson(join(root, 'videos.json'), { '@first': [video('aaaaaaaaaaa', ['night'])] });
+  await writeJson(join(root, 'videos.json'), { '@first': [video('aaaaaaaaaaa', ['evening'])] });
   result = run(root, 'sync-videos', [], { PATH: '' });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /mode/i);

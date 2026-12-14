@@ -19,6 +19,7 @@
                 <data android:host="auto" />
                 <data android:host="morning" />
                 <data android:host="day" />
+                <data android:host="night" />
             </intent-filter>
         </activity>
     </application>

@@ -10,11 +10,16 @@ import kotlin.random.Random
 
 internal enum class Mode(val link: String) {
     MORNING("morning"),
-    DAY("day");
+    DAY("day"),
+    NIGHT("night");
 
     companion object {
         fun fromLink(link: String?) = entries.firstOrNull { it.link == link }
-        fun at(time: LocalTime) = if (time.hour < 11) MORNING else DAY
+        fun at(time: LocalTime) = when {
+            time.hour < 11 -> MORNING
+            time.hour < 20 -> DAY
+            else -> NIGHT
+        }
     }
 }
 

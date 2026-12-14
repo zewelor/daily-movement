@@ -1,3 +1,4 @@
+Date.prototype.getHours = () => Number(new URLSearchParams(location.search).get('hour') ?? 8);
 Math.random = () => 0;
 window.testPlayers = [];
 window.YT = { Player: class {

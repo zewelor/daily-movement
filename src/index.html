@@ -10,7 +10,7 @@
   <link rel="manifest" href="__ASSET_PREFIX__manifest.webmanifest">
   <link rel="icon" href="__ASSET_PREFIX__sun.svg" type="image/svg+xml">
   <link rel="stylesheet" href="__ASSET_PREFIX__styles.css">
-  <script type="module" src="__ASSET_PREFIX__app.js"></script>
+  <script type="module" src="__ASSET_PREFIX__app.js?v=2"></script>
 </head>
 <body data-mode="__MODE__">
   <a class="skip-link" href="#watch">Skip to video</a>
@@ -25,6 +25,10 @@
         <a data-mode="day" href="__ASSET_PREFIX__day/" aria-label="Day" title="Daytime movement break">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4" r="2"/><path d="m10 9 3-1 3-5m-6 6L6 6 3 7m7 2 2 6-5 6m5-6 5 5 3 1"/></svg>
           <span class="mode-label">Day</span>
+        </a>
+        <a data-mode="night" href="__ASSET_PREFIX__night/" aria-label="Night" title="Night">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+          <span class="mode-label">Night</span>
         </a>
       </nav>
     </section>

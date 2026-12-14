@@ -1,12 +1,18 @@
 # Daily Movement on Android TV
 
-Open **Daily Movement** from the TV launcher. It picks a Morning routine before 11:00 on the TV clock and a Daytime routine at or after 11:00. SmartTube Stable is preferred when both editions are installed.
+Open **Daily Movement** from the TV launcher. It picks a routine using the TV clock. Morning starts at midnight, Daytime at 11:00 and Night at 20:00. SmartTube Stable is preferred when both editions are installed.
 
-Select **Morning** or **Daytime** to see a routine from that mode. The picker draws a different video when one is available and focuses **Play** so the next OK starts it. Its YouTube thumbnail appears above the title when available.
+Select **Morning**, **Daytime** or **Night** to see a routine from that mode. The picker draws a different video when one is available and focuses **Play** so the next OK starts it. Its YouTube thumbnail appears above the title when available.
 
 Press **BACK** in SmartTube to return to the routine. **Next routine** draws a different video and plays it. **Repeat** plays the displayed video from its configured start time or the first second by default. Press **BACK** again to exit. If Android cannot hand the video to SmartTube, **Retry** opens the same video and **Exit** closes the app.
 
 The picker starts with its last validated download or the bundled snapshot. It refreshes [the published catalog](https://zewelor.github.io/daily-movement/catalog.json) in the background. Once a refresh succeeds, future draws use the new catalog. Publishing an exercise-list update to Pages is enough to update the catalog on TV.
+
+## Night compatibility
+
+Keep one published `catalog.json`. APKs up to 1.3 reject downloads containing `night` and continue using their last valid cache or bundled catalog. They need an APK upgrade to receive new routines. Keep the existing app ID and signing key and install the update in place.
+
+The updated APK bundles all three modes. If the cache predates Night, the app uses the bundled catalog even offline. Downloads without Night cannot replace it or a newer valid cache. This also covers a Pages rollback. Once Pages serves all three modes, refreshes resume automatically.
 
 ## Build and install
 
@@ -52,8 +58,8 @@ For layout inspection and screenshots, install the latest [Android CLI](../mise.
 
 - **Launcher artwork** — View the HOME tile focused and unfocused. Check that the entire mark and app name are visible, then press OK to confirm the tile launches the app.
 - **Picker layout** — Use the D-pad to reach and activate the intended controls. Check a long title with larger system text and confirm the mode controls remain reachable. Restore the original text scale after the test.
-- **Mode switch** — Open a picker link. Confirm **Play** is focused. Move focus to the other mode and check that the card changes when you press OK. Confirm the new routine belongs to that mode and **Play** has focus. Press OK again to play the displayed routine. After BACK, check that **Repeat** plays the same video.
-- **Playback and links** — Start playback from HOME. One BACK should restore the selected routine and focus **Next routine** when available. A second BACK should exit. For link changes, try all six [deep links](#deep-links) with ADB and confirm whether each opens the picker or starts playback.
+- **Mode switch** — Open a picker link. Confirm **Play** is focused. Move focus to each other mode and check that the card changes when you press OK. Confirm the new routine belongs to that mode and **Play** has focus. Press OK again to play the displayed routine. After BACK, check that **Repeat** plays the same video.
+- **Playback and links** — Start playback from HOME. One BACK should restore the selected routine and focus **Next routine** when available. A second BACK should exit. For link changes, try all eight [deep links](#deep-links) with ADB and confirm whether each opens the picker or starts playback.
 - **Home Assistant** — When the integration is in scope, run the [Home Assistant action](#deep-links) in Home Assistant and confirm playback on the TV. Record this result separately from the ADB link checks.
 
 Record which checks passed on the target TV and which could not be verified.
@@ -65,6 +71,7 @@ Record which checks passed on the target TV and which could not be verified.
 | TV clock | `daily-movement://auto` | `daily-movement://auto/play` |
 | Morning | `daily-movement://morning` | `daily-movement://morning/play` |
 | Daytime | `daily-movement://day` | `daily-movement://day/play` |
+| Night | `daily-movement://night` | `daily-movement://night/play` |
 
 ```sh
 adb shell am start -W -a android.intent.action.VIEW -d 'daily-movement://auto/play'

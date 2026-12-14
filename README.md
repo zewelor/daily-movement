@@ -1,10 +1,10 @@
 # Daily Movement
 
-A static follow-along exercise picker with morning and daytime modes. Every visit picks a channel with equal probability, then picks a video from that channel with equal probability. **Pick another** skips the selected video and is disabled when no other video matches the active filter. There are no accounts, workout logs, or saved history.
+A static follow-along exercise picker with morning, daytime and night modes. Every visit picks a channel with equal probability, then picks a video from that channel with equal probability. **Pick another** skips the selected video and is disabled when no other video matches the active filter. There are no accounts, workout logs, or saved history.
 
-[Morning routines](https://zewelor.github.io/daily-movement/morning/) · [Daytime routines](https://zewelor.github.io/daily-movement/day/)
+[Morning routines](https://zewelor.github.io/daily-movement/morning/) · [Daytime routines](https://zewelor.github.io/daily-movement/day/) · [Night routines](https://zewelor.github.io/daily-movement/night/)
 
-The [Android TV app](docs/android-tv.md) uses the same catalog and opens routines in SmartTube.
+The [Android TV app](docs/android-tv.md) uses the same catalog and opens routines in SmartTube. [Upgrade older APKs](docs/android-tv.md#night-compatibility) to keep receiving catalog updates.
 
 ## Edit the catalog
 
@@ -21,7 +21,7 @@ Edit **`videos.json`**. It is the only editorial list, grouped by YouTube channe
 }
 ```
 
-A video can belong to `morning`, `day`, or both. Titles, authors and durations come from YouTube; keep them out of this list. The one-time playlist import and its skipped entries are documented in [docs/playlist-import.md](docs/playlist-import.md).
+Assign one or more modes per video (`morning`, `day`, `night`). Titles, authors and durations come from YouTube; keep them out of this list. The one-time playlist import and its skipped entries are documented in [docs/playlist-import.md](docs/playlist-import.md).
 
 To start a routine at a specific chapter, add `startSeconds` to its entry in `videos.json`. Use a positive whole second before the end of the video. The catalog still shows the full published duration.
 
@@ -46,15 +46,15 @@ npm run build
 python3 -m http.server 8000 --directory dist
 ```
 
-Open <http://localhost:8000/morning/> or <http://localhost:8000/day/>. The root address also opens morning mode. Mode links use normal navigation, so bookmarks and browser Back/Forward work. Each visit chooses a new random routine.
+Open <http://localhost:8000/>. The site and installed web app use local time at entry. Morning starts at midnight, Day at 11:00 and Night at 20:00. The mode stays fixed during a session. Direct links to `morning/`, `day/` and `night/` override the clock. Mode links use normal navigation, so bookmarks and browser Back/Forward work. Each visit chooses a new random routine.
 
 `npm run build` validates the list and cached metadata, then generates the complete site in `dist/`, including a single `catalog.json`. It never fetches YouTube. Missing or invalid metadata fails the build before replacing the previous output. Edit source files in `src/`; `dist/` is generated and ignored by Git.
 
 ## Static hosting and GitHub Pages
 
-Publish the **contents of `dist/`** as the static site. The build emits `index.html`, `morning/index.html`, `day/index.html`, shared assets and `.nojekyll`. It needs no backend or server-side routing.
+Publish the **contents of `dist/`** as the static site. The build emits `index.html`, `morning/index.html`, `day/index.html`, `night/index.html`, shared assets and `.nojekyll`. It needs no backend or server-side routing.
 
-For a GitHub Pages project site, the URLs are `https://OWNER.github.io/REPOSITORY/morning/` and `https://OWNER.github.io/REPOSITORY/day/`. Relative links and asset URLs preserve the repository prefix. These are actual directories, so direct visits do not depend on a custom 404 fallback.
+For a GitHub Pages project site, the URLs are `https://OWNER.github.io/REPOSITORY/morning/`, `https://OWNER.github.io/REPOSITORY/day/` and `https://OWNER.github.io/REPOSITORY/night/`. Relative links and asset URLs preserve the repository prefix. These are actual directories, so direct visits do not depend on a custom 404 fallback.
 
 ### Automatic GitHub Pages deployment
 
@@ -82,6 +82,6 @@ npm test
 npm run test:e2e
 ```
 
-Unit and CLI integration tests use Node's built-in test runner. End-to-end checks additionally need `agent-browser` and its Chrome installation; they build an isolated fixture, serve it under a repository prefix and exercise both mode URLs, channel filters, **Pick another**, navigation, and failure paths. Browser results are written to the temporary directory printed by the check. External YouTube requests are blocked during that test; it verifies the application and player integration with a controlled API, not playback availability of every catalog item.
+Unit and CLI integration tests use Node's built-in test runner. End-to-end checks additionally need `agent-browser` and its Chrome installation; they build an isolated fixture, serve it under a repository prefix and exercise automatic time boundaries and all three mode URLs, channel filters, **Pick another**, navigation, and failure paths. Browser results are written to the temporary directory printed by the check. External YouTube requests are blocked during that test; it verifies the application and player integration with a controlled API, not playback availability of every catalog item.
 
 The original 18 videos retain their metadata and historical source notes in [docs/catalog-sources.json](docs/catalog-sources.json).

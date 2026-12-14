@@ -53,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var modeButtons: RadioGroup
     private lateinit var morning: RadioButton
     private lateinit var daytime: RadioButton
+    private lateinit var night: RadioButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -272,10 +273,12 @@ class MainActivity : Activity() {
         }
         morning = modeButton(R.string.morning, Mode.MORNING)
         daytime = modeButton(R.string.daytime, Mode.DAY)
+        night = modeButton(R.string.night, Mode.NIGHT)
         modeButtons = RadioGroup(this).apply {
             orientation = LinearLayout.HORIZONTAL
             addView(morning)
             addView(daytime)
+            addView(night)
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -328,7 +331,12 @@ class MainActivity : Activity() {
         playButton.visibility = if (problem == null && video != null) View.VISIBLE else View.GONE
         exit.visibility = if (problem == null) View.GONE else View.VISIBLE
         modeButtons.visibility = if (problem == null || problem == Failure.EMPTY_MODE) View.VISIBLE else View.GONE
-        modeButtons.check(if (mode == Mode.MORNING) morning.id else daytime.id)
+        val active = when (mode) {
+            Mode.MORNING -> morning
+            Mode.DAY -> daytime
+            Mode.NIGHT -> night
+        }
+        modeButtons.check(active.id)
     }
 
     private fun showThumbnail(videoId: String?) {

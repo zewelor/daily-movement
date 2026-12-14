@@ -75,6 +75,14 @@
       ]
     }
   ],
+  "@Jessicasvalant": [
+    {
+      "url": "https://www.youtube.com/watch?v=OS6MhBfs800",
+      "modes": [
+        "night"
+      ]
+    }
+  ],
   "@julia.reppel": [
     {
       "url": "https://www.youtube.com/watch?v=pOqgrQ8BuyU",
@@ -148,6 +156,14 @@
       "url": "https://www.youtube.com/watch?v=aRVFt79LqCM",
       "modes": [
         "morning"
+      ]
+    }
+  ],
+  "@madymorrison": [
+    {
+      "url": "https://www.youtube.com/watch?v=_9JZuOO9E_w",
+      "modes": [
+        "night"
       ]
     }
   ],
@@ -1518,6 +1534,30 @@
       "url": "https://www.youtube.com/watch?v=VcjxGb_3Rx8",
       "modes": [
         "morning"
+      ]
+    }
+  ],
+  "@yogawithadriene": [
+    {
+      "url": "https://www.youtube.com/watch?v=CLDHeV9OI5U",
+      "modes": [
+        "night"
+      ]
+    }
+  ],
+  "@yogawithkassandra": [
+    {
+      "url": "https://www.youtube.com/watch?v=q-76wcHi9GM",
+      "modes": [
+        "night"
+      ]
+    }
+  ],
+  "@yogawithuliana": [
+    {
+      "url": "https://www.youtube.com/watch?v=TKObxC2t2vc",
+      "modes": [
+        "night"
       ]
     }
   ]

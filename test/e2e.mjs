@@ -9,10 +9,10 @@ import { fixture, record, run, video } from './helpers.mjs';
 
 const execute = promisify(execFile);
 const groups = {
-  '@first': [{ ...video('aaaaaaaaaaa'), startSeconds: 16 }, video('bbbbbbbbbbb', ['morning'])],
+  '@first': [{ ...video('aaaaaaaaaaa'), startSeconds: 16 }, video('bbbbbbbbbbb', ['morning']), video('nnnnnnnnnnn', ['night'])],
   '@second': Array.from({ length: 9 }, (_, i) => video(`cccccccccc${i}`, ['morning'])),
 };
-const metadata = { aaaaaaaaaaa: { ...record('Long stretch'), durationSeconds: 900 }, bbbbbbbbbbb: record('Morning warmup') };
+const metadata = { nnnnnnnnnnn: record('Bedtime stretch'), aaaaaaaaaaa: { ...record('Long stretch'), durationSeconds: 900 }, bbbbbbbbbbb: record('Morning warmup') };
 for (let i = 0; i < 9; i++) metadata[`cccccccccc${i}`] = { ...record(`Routine ${i}`), author: 'Second', channel: '@second' };
 const root = await fixture(groups, metadata);
 const build = run(root, 'build');
@@ -23,8 +23,13 @@ const steps = [];
 const requests = [];
 let catalogOverride;
 let catalogStatus = 200;
+// Simulate still-fresh pre-Night modules at the original Pages URLs.
+const cachedModules = new Map([
+  ['/project/app.js', "import { MODES } from './catalog.js'; if (!MODES.includes(document.body.dataset.mode)) throw Error('Invalid mode');"],
+  ['/project/catalog.js', "export const MODES = ['morning', 'day']; export function selectRandomVideo() {} export function formatDuration() {}"],
+]);
 const server = createServer(async (request, response) => {
-  const path = new URL(request.url, 'http://localhost').pathname;
+  const { pathname: path, search } = new URL(request.url, 'http://localhost');
   try {
     assert.ok(path.startsWith('/project/'));
     let file = join(root, 'dist', path.slice('/project/'.length));
@@ -33,8 +38,8 @@ const server = createServer(async (request, response) => {
     const status = path.endsWith('/catalog.json') ? catalogStatus : 200;
     const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.css': 'text/css', '.svg': 'image/svg+xml' };
     response.writeHead(status, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
-    response.end(body);
-    requests.push({ path, status });
+    response.end(cachedModules.get(path + search) ?? body);
+    requests.push({ path, search, status });
   } catch {
     requests.push({ path, status: 404 });
     response.writeHead(404).end();
@@ -68,9 +73,10 @@ try {
   for (const url of ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*', 'https://i.ytimg.com/*']) {
     await browser('network', 'route', url, '--abort');
   }
-  await browser('open', `${site}morning/`);
+  await browser('open', `${site}morning/?hour=20`);
+  assert.deepEqual(requests.filter(({ path, search }) => cachedModules.has(path + search)), []);
   await ready('morning');
-  for (const path of ['morning/', 'day/', '']) {
+  for (const path of ['morning/', 'day/', 'night/', '']) {
     await browser('open', `${site}${path}`);
     const pwa = await evaluate(`(async()=>{const link=document.querySelector('link[rel="manifest"]');if(!link)return null;const response=await fetch(link.href);const manifest=await response.json();const icons=await Promise.all(manifest.icons.map(async icon=>{const image=new Image();image.src=new URL(icon.src,link.href);await image.decode();return [image.naturalWidth,image.naturalHeight]}));return {manifest:link.href,start:new URL(manifest.start_url,link.href).pathname,scope:new URL(manifest.scope,link.href).pathname,display:manifest.display,icons};})()`);
     assert.deepEqual(pwa, { manifest: `${site}manifest.webmanifest`, start: '/project/', scope: '/project/', display: 'standalone', icons: [[192, 192], [512, 512]] });
@@ -124,6 +130,15 @@ try {
   await ready('day');
   await browser('open', `${site}day/`);
   await ready('day');
+  await browser('find', 'role', 'link', 'click', '--name', 'Night', '--exact');
+  await ready('night');
+  assert.equal(await evaluate('location.pathname'), '/project/night/');
+  assert.equal(await evaluate('testPlayers.at(-1).actualId'), 'nnnnnnnnnnn');
+  for (const [hour, mode] of [[10, 'morning'], [11, 'day'], [19, 'day'], [20, 'night'], [23, 'night'], [0, 'morning']]) {
+    await browser('open', `${site}?hour=${hour}`);
+    await ready(mode);
+    assert.equal(await evaluate(`document.querySelector('.mode-nav [aria-current]').dataset.mode`), mode);
+  }
   await browser('open', site);
   await ready('morning');
   await browser('set', 'viewport', '320', '740');

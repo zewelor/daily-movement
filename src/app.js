@@ -1,8 +1,15 @@
-import { MODES, selectRandomVideo, formatDuration } from './catalog.js';
+import { MODES, views, selectRandomVideo, formatDuration } from './catalog.js?v=2';
 
 let videos = [];
 let channels = [];
 
+if (document.body.dataset.mode === 'auto') {
+  const hour = new Date().getHours();
+  const mode = hour < 11 ? 'morning' : hour < 20 ? 'day' : 'night';
+  document.body.dataset.mode = mode;
+  document.title = views[mode].title;
+  document.getElementById('greeting').textContent = views[mode].greeting;
+}
 const mode = document.body.dataset.mode;
 const byId = id => document.getElementById(id);
 const state = { current: null, creator: 'all', expanded: false, player: null, ready: false, unavailable: new Set(), loadVersion: 0 };

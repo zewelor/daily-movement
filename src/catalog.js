@@ -1,6 +1,11 @@
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 const CHANNEL_HANDLE = /^@[\p{L}\p{N}._-]+$/u;
-export const MODES = ['morning', 'day'];
+export const views = {
+  morning: { greeting: 'Good morning.', title: 'Morning movement' },
+  day: { greeting: 'Time to move.', title: 'Daytime movement' },
+  night: { greeting: 'Wind down.', title: 'Night movement' },
+};
+export const MODES = Object.keys(views);
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const isText = value => typeof value === 'string' && value.trim().length > 0;
 
@@ -36,7 +41,7 @@ export function readVideoList(groups) {
       if (ids.has(id)) throw new Error(`Duplicate video ID: ${id}`);
       ids.add(id);
       if (!Array.isArray(video.modes) || !video.modes.length || video.modes.some(mode => !MODES.includes(mode)) || new Set(video.modes).size !== video.modes.length) {
-        throw new Error(`Invalid modes for ${id}: choose morning, day, or both without duplicates.`);
+        throw new Error(`Invalid modes for ${id}: choose from ${MODES.join(', ')} without duplicates.`);
       }
       if (Object.hasOwn(video, 'startSeconds') && (!Number.isSafeInteger(video.startSeconds) || video.startSeconds <= 0)) {
         throw new Error(`Invalid startSeconds for ${id}: choose a positive whole second.`);
